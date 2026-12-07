@@ -1,0 +1,112 @@
+# base-site
+
+## Yêu cầu
+
+- Docker & Docker Compose (Backend)
+- Node.js 24 LTS (Frontend)
+
+## Hướng dẫn khởi tạo dự án (Setup)
+
+Chạy lần lượt các lệnh sau tại thư mục gốc của dự án:
+
+### 1. Tạo file môi trường `.env`
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+*(Tùy chọn)* Kiểm tra lại các biến cấu hình trong `backend/.env` (`DB_*`, `APP_URL`, `FRONTEND_URL`, `GOOGLE_*` nếu dùng OAuth).
+
+### 2. Build và khởi chạy Docker containers
+
+```bash
+USER_ID=$(id -u) GROUP_ID=$(id -g) docker compose up -d --build
+```
+
+### 3. Cài đặt thư viện PHP (Composer)
+
+```bash
+docker compose exec php composer install
+```
+
+### 4. Tạo `APP_KEY` và `JWT_SECRET`
+
+```bash
+docker compose exec php php artisan key:generate
+docker compose exec php php artisan jwt:secret
+```
+
+### 5. Chạy database migrations (và seed nếu cần)
+
+```bash
+# Chạy migrations
+docker compose exec php php artisan migrate
+
+# (Tùy chọn) Seed dữ liệu mẫu
+docker compose exec php php artisan db:seed
+```
+
+### 6. Dọn cache và khởi động lại queue worker
+
+```bash
+docker compose exec php php artisan optimize:clear
+docker compose restart queue
+```
+
+Sau khi hoàn tất, API mặc định chạy tại: `http://localhost:8080` (hoặc theo `APP_PORT` trong Docker).
+
+---
+
+## Các lệnh thường dùng
+
+```bash
+# Chạy test
+docker compose exec php php artisan test
+
+# Vào shell container PHP
+docker compose exec php sh
+
+# Reset toàn bộ DB và seed lại
+docker compose exec php php artisan migrate:fresh --seed
+
+# Xem log tất cả services
+docker compose logs -f
+
+# Dừng containers
+docker compose down
+```
+
+---
+
+## Frontend (Vue 3 + TypeScript + PrimeVue 4)
+
+Chạy trong thư mục `frontend/`:
+
+### 1. Tạo file môi trường `.env`
+
+```bash
+cd frontend
+cp .env.example .env
+```
+
+Chỉnh các biến trong `frontend/.env` nếu cần:
+- `VITE_PORT`: port dev server FE (mặc định `5173`).
+- `VITE_API_PROXY_TARGET`: địa chỉ Backend API (mặc định `http://localhost:8888`).
+- `VITE_GOOGLE_CLIENT_ID`: Google OAuth Client ID (phải khớp với `GOOGLE_CLIENT_ID` ở `backend/.env` nếu bật đăng nhập Google).
+
+### 2. Cài đặt & chạy dev server
+
+```bash
+npm install
+npm run dev
+```
+
+### 3. Các lệnh kiểm tra chất lượng
+
+```bash
+npm run type-check   # Kiểm tra TypeScript (vue-tsc)
+npm run lint         # Oxlint + ESLint
+npm run format       # Prettier
+npm run test:unit    # Chạy unit tests (Vitest)
+npm run build        # Build production
+```

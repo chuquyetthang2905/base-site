@@ -4,64 +4,70 @@ declare(strict_types=1);
 
 namespace App\Domains\Auth\Exceptions;
 
-use App\Support\Http\RefreshTokenCookie;
 use App\Support\Exceptions\DomainException;
+use App\Support\Http\RefreshTokenCookie;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class AuthException extends DomainException
 {
-    private bool $clearsRefreshCookie = false;
+    public function __construct(
+        string $message,
+        int $status,
+        private readonly bool $clearsRefreshCookie = false,
+    ) {
+        parent::__construct($message, $status);
+    }
 
     public static function invalidCredentials(): self
     {
         // Generic on purpose: never reveal whether the email or the password was wrong.
-        return new self('Invalid credentials', 401);
+        return new self(__('api.auth.invalid_credentials'), 401);
     }
 
     public static function accountDeactivated(): self
     {
-        return new self('Your account has been deactivated', 403);
+        return new self(__('api.auth.account_deactivated'), 403);
     }
 
     public static function missingRefreshToken(): self
     {
-        return new self('No refresh token provided', 401);
+        return new self(__('api.auth.missing_refresh_token'), 401);
     }
 
     public static function invalidRefreshToken(): self
     {
-        return (new self('Invalid refresh token', 401))->clearingCookie();
+        return new self(__('api.auth.invalid_refresh_token'), 401, clearsRefreshCookie: true);
     }
 
     public static function expiredRefreshToken(): self
     {
-        return (new self('Refresh token expired', 401))->clearingCookie();
+        return new self(__('api.auth.expired_refresh_token'), 401, clearsRefreshCookie: true);
     }
 
     public static function invalidGoogleToken(): self
     {
-        return new self('Invalid Google token', 401);
+        return new self(__('api.auth.invalid_google_token'), 401);
     }
 
     public static function incompleteGoogleProfile(): self
     {
-        return new self('Could not retrieve user info from Google', 401);
+        return new self(__('api.auth.incomplete_google_profile'), 401);
+    }
+
+    public static function googleAccountConflict(): self
+    {
+        return new self(__('api.auth.google_account_conflict'), 409);
     }
 
     public function render(Request $request): JsonResponse
     {
         $response = parent::render($request);
 
-        return $this->clearsRefreshCookie
-            ? $response->withCookie(RefreshTokenCookie::forget())
-            : $response;
-    }
+        if ($this->clearsRefreshCookie) {
+            $response->withCookie(RefreshTokenCookie::forget());
+        }
 
-    private function clearingCookie(): self
-    {
-        $this->clearsRefreshCookie = true;
-
-        return $this;
+        return $response;
     }
 }

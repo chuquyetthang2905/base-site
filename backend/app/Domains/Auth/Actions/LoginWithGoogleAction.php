@@ -6,11 +6,13 @@ namespace App\Domains\Auth\Actions;
 
 use App\Domains\Auth\DTOs\AuthSessionDTO;
 use App\Domains\Auth\DTOs\GoogleLoginDTO;
+use App\Domains\Auth\DTOs\GoogleProfileDTO;
 use App\Domains\Auth\Events\UserRegistered;
 use App\Domains\Auth\Exceptions\AuthException;
+use App\Domains\Auth\Integrations\GoogleIdTokenVerifier;
 use App\Domains\Auth\Models\User;
 use App\Domains\Auth\Repositories\UserRepositoryInterface;
-use App\Domains\Auth\Services\GoogleIdTokenVerifier;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 final readonly class LoginWithGoogleAction
 {
@@ -24,9 +26,7 @@ final readonly class LoginWithGoogleAction
     {
         $profile = $this->verifier->verify($dto->credential);
 
-        $user = $this->users->findByGoogleId($profile->googleId)
-            ?? $this->linkExistingAccount($profile->email, $profile->googleId)
-            ?? $this->createAccount($profile->name, $profile->email, $profile->googleId);
+        $user = $this->resolveOrCreateUser($profile);
 
         if (! $user->isActive()) {
             throw AuthException::accountDeactivated();
@@ -35,30 +35,53 @@ final readonly class LoginWithGoogleAction
         return $this->issueSession->execute($user);
     }
 
-    /** Same verified email already registered locally: attach the Google identity to it. */
-    private function linkExistingAccount(string $email, string $googleId): ?User
+    private function resolveOrCreateUser(GoogleProfileDTO $profile): User
     {
-        $user = $this->users->findByEmail($email);
+        $linkedUser = $this->users->findByGoogleId($profile->googleId);
 
-        $user?->update(['google_id' => $googleId]);
+        if ($linkedUser !== null) {
+            return $linkedUser;
+        }
+
+        $sameEmailUser = $this->users->findByEmail($profile->email);
+
+        if ($sameEmailUser !== null) {
+            return $this->linkGoogleIdentity($sameEmailUser, $profile);
+        }
+
+        return $this->createGoogleUser($profile);
+    }
+
+    /** Google verified the email, so the identity may be attached, but never replaced. */
+    private function linkGoogleIdentity(User $user, GoogleProfileDTO $profile): User
+    {
+        if ($user->google_id !== null && $user->google_id !== $profile->googleId) {
+            throw AuthException::googleAccountConflict();
+        }
+
+        $user->update(['google_id' => $profile->googleId]);
 
         return $user;
     }
 
-    private function createAccount(string $name, string $email, string $googleId): User
+    private function createGoogleUser(GoogleProfileDTO $profile): User
     {
-        $user = User::query()->create([
-            'name' => $name,
-            'email' => $email,
-            'google_id' => $googleId,
-            'is_active' => true,
-            'password' => null,
-        ]);
-
-        $user->forceFill(['email_verified_at' => now()])->save();
+        try {
+            $user = User::query()->forceCreate([
+                'name' => $profile->name,
+                'email' => $profile->email,
+                'google_id' => $profile->googleId,
+                'is_active' => true,
+                'password' => null,
+                'email_verified_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            // A parallel first login created the account in between.
+            return $this->users->findByGoogleId($profile->googleId) ?? throw $exception;
+        }
 
         UserRegistered::dispatch($user);
 
-        return $user->fresh();
+        return $user;
     }
 }

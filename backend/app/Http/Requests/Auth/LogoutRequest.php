@@ -16,6 +16,7 @@ final class LogoutRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [];
@@ -23,8 +24,6 @@ final class LogoutRequest extends FormRequest
 
     public function toDto(): LogoutDTO
     {
-        $token = $this->cookie(RefreshTokenCookie::NAME);
-
-        return new LogoutDTO(rawRefreshToken: is_string($token) ? $token : null);
+        return new LogoutDTO(rawRefreshToken: RefreshTokenCookie::readFrom($this));
     }
 }

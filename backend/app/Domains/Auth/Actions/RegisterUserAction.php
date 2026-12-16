@@ -17,10 +17,14 @@ final readonly class RegisterUserAction
             'name' => $dto->name,
             'email' => $dto->email,
             'password' => $dto->password, // hashed by the model cast
+            'is_active' => true,
         ]);
+
+        // Loads the columns filled by database defaults.
+        $user->refresh();
 
         UserRegistered::dispatch($user);
 
-        return $user->fresh();
+        return $user;
     }
 }

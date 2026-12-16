@@ -30,6 +30,8 @@ declare global {
 }
 
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
+const DEFAULT_BUTTON_WIDTH_PX = 360
+const MAX_BUTTON_WIDTH_PX = 400
 let scriptPromise: Promise<void> | null = null
 
 function loadGoogleScript(): Promise<void> {
@@ -55,44 +57,74 @@ function loadGoogleScript(): Promise<void> {
   return scriptPromise
 }
 
-export function useGoogleAuth() {
-  const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
-  const isConfigured = Boolean(clientId)
+export type GoogleButtonText = NonNullable<GoogleButtonConfiguration['text']>
 
-  async function renderGoogleButton(
+interface UseGoogleAuthReturn {
+  isConfigured: boolean
+  renderGoogleButton: (
     container: HTMLElement,
     onCredential: (credential: string) => void,
-    text: GoogleButtonConfiguration['text'] = 'continue_with',
-  ): Promise<void> {
-    if (!isConfigured) return
+    text: GoogleButtonText,
+  ) => Promise<void>
+}
+
+function initializeGoogle(
+  googleId: GoogleAccountsId,
+  clientId: string,
+  onCredential: (credential: string) => void,
+): void {
+  googleId.initialize({
+    client_id: clientId,
+    callback: (response) => {
+      if (response.credential) {
+        onCredential(response.credential)
+      }
+    },
+  })
+}
+
+function drawButton(
+  googleId: GoogleAccountsId,
+  container: HTMLElement,
+  text: GoogleButtonText,
+): void {
+  const availableWidth = container.clientWidth || DEFAULT_BUTTON_WIDTH_PX
+
+  container.replaceChildren()
+  googleId.renderButton(container, {
+    type: 'standard',
+    theme: 'outline',
+    size: 'large',
+    text,
+    shape: 'rectangular',
+    width: Math.min(availableWidth, MAX_BUTTON_WIDTH_PX),
+  })
+}
+
+export function useGoogleAuth(): UseGoogleAuthReturn {
+  const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
+  const isConfigured = clientId !== ''
+
+  const renderGoogleButton: UseGoogleAuthReturn['renderGoogleButton'] = async (
+    container,
+    onCredential,
+    text,
+  ) => {
+    if (!isConfigured) {
+      return
+    }
 
     await loadGoogleScript()
-
     const googleId = window.google?.accounts?.id
-    if (!googleId) return
 
-    googleId.initialize({
-      client_id: clientId,
-      callback: (response) => {
-        if (response.credential) {
-          onCredential(response.credential)
-        }
-      },
-    })
+    // The component may have been unmounted while the script was loading.
+    if (googleId === undefined || !container.isConnected) {
+      return
+    }
 
-    container.innerHTML = ''
-    googleId.renderButton(container, {
-      type: 'standard',
-      theme: 'outline',
-      size: 'large',
-      text,
-      shape: 'rectangular',
-      width: Math.min(container.clientWidth || 360, 400),
-    })
+    initializeGoogle(googleId, clientId, onCredential)
+    drawButton(googleId, container, text)
   }
 
-  return {
-    isConfigured,
-    renderGoogleButton,
-  }
+  return { isConfigured, renderGoogleButton }
 }

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Exceptions;
 
+use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 
 /**
- * Base class for business-rule violations thrown from Actions.
- *
- * Laravel calls render() automatically, so Controllers never need try/catch:
- * the exception is turned into the standard { success, message, data, errors } contract.
+ * Base class for business-rule violations.
+ * Laravel calls render() automatically, so Controllers never need try/catch.
  */
 class DomainException extends RuntimeException
 {
@@ -28,11 +27,6 @@ class DomainException extends RuntimeException
 
     public function render(Request $request): JsonResponse
     {
-        return response()->json([
-            'success' => false,
-            'message' => $this->getMessage(),
-            'data' => null,
-            'errors' => null,
-        ], $this->status);
+        return ApiResponse::error($this->getMessage(), $this->status);
     }
 }

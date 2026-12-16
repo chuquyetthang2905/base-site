@@ -6,6 +6,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Domains\Auth\DTOs\LoginDTO;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 final class LoginRequest extends FormRequest
 {
@@ -14,6 +15,7 @@ final class LoginRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, list<string>> */
     public function rules(): array
     {
         return [
@@ -23,17 +25,27 @@ final class LoginRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
     public function messages(): array
     {
         return [
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please provide a valid email address.',
-            'password.required' => 'Password is required.',
+            'email.required' => __('api.validation.email_required'),
+            'email.email' => __('api.validation.email_invalid'),
+            'password.required' => __('api.validation.password_required'),
         ];
     }
 
     public function toDto(): LoginDTO
     {
         return LoginDTO::fromValidated($this->validated());
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $email = $this->input('email');
+
+        if (is_string($email)) {
+            $this->merge(['email' => Str::lower($email)]);
+        }
     }
 }

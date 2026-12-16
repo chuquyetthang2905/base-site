@@ -46,6 +46,18 @@ services:
       - redis
       - mysql
 
+  scheduler:
+    image: base-site-php
+    pull_policy: never
+    restart: unless-stopped
+    user: app
+    command: php artisan schedule:work
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      - redis
+      - mysql
+
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped

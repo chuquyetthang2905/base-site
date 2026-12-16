@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
-import { useGoogleAuth } from '../composables/useGoogleAuth'
+import { useGoogleAuth, type GoogleButtonText } from '../composables/useGoogleAuth'
 
 const props = withDefaults(
   defineProps<{
-    text?: 'signin_with' | 'signup_with' | 'continue_with'
+    text?: GoogleButtonText
     disabled?: boolean
   }>(),
   {
@@ -32,15 +32,19 @@ onMounted(async () => {
       props.text,
     )
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Không thể khởi tạo đăng nhập Google.'
+    const message = error instanceof Error ? error.message : 'Không thể khởi tạo đăng nhập Google.'
     emit('error', message)
   }
 })
 </script>
 
 <template>
-  <div v-if="isConfigured" class="google-auth-wrapper" :class="{ 'is-disabled': disabled }">
+  <div
+    v-if="isConfigured"
+    class="google-auth-wrapper"
+    :class="{ 'is-disabled': disabled }"
+    :inert="disabled"
+  >
     <Divider align="center">
       <span class="divider-text">hoặc</span>
     </Divider>

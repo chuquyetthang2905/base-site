@@ -62,4 +62,11 @@ describe('parseApiError', () => {
     expect(parsed.fieldErrors).toEqual({})
     expect(parsed.message).toBeTruthy()
   })
+
+  it('reports a network error when there is no response', () => {
+    const parsed = parseApiError(new AxiosError('Network Error', 'ERR_NETWORK'))
+
+    expect(parsed.status).toBeNull()
+    expect(parsed.message).toContain('Không thể kết nối')
+  })
 })

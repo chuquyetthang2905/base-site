@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,12 +8,12 @@ import { useAuthStore } from '../authStore'
 
 vi.mock('../../services/authApi', () => ({
   authApi: {
-    login: vi.fn(),
-    register: vi.fn(),
-    loginWithGoogle: vi.fn(),
-    refresh: vi.fn(),
-    logout: vi.fn(),
-    me: vi.fn(),
+    login: vi.fn<() => Promise<unknown>>(),
+    register: vi.fn<() => Promise<unknown>>(),
+    loginWithGoogle: vi.fn<() => Promise<unknown>>(),
+    refresh: vi.fn<() => Promise<unknown>>(),
+    logout: vi.fn<() => Promise<unknown>>(),
+    me: vi.fn<() => Promise<unknown>>(),
   },
 }))
 
@@ -29,6 +30,18 @@ const mockSession: AuthSession = {
   access_token: 'jwt-access-token',
   token_type: 'Bearer',
   user: mockUser,
+}
+
+function createHttpError(status: number): AxiosError {
+  const headers = new AxiosHeaders()
+
+  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status,
+    statusText: 'Error',
+    headers,
+    config: { headers },
+    data: null,
+  })
 }
 
 describe('useAuthStore', () => {
@@ -108,5 +121,29 @@ describe('useAuthStore', () => {
     expect(store.accessToken).toBeNull()
     expect(store.user).toBeNull()
     expect(store.isAuthenticated).toBe(false)
+  })
+
+  it('shares one refresh request between bootstrap and parallel callers', async () => {
+    vi.mocked(authApi.refresh).mockResolvedValue(mockSession)
+    const store = useAuthStore()
+
+    await Promise.all([store.bootstrap(), store.refresh(), store.refresh()])
+
+    expect(authApi.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { status: 401, keepsSession: false },
+    { status: 403, keepsSession: false },
+    { status: 500, keepsSession: true },
+  ])('keeps the session after a $status refresh: $keepsSession', async (testCase) => {
+    vi.mocked(authApi.login).mockResolvedValue(mockSession)
+    vi.mocked(authApi.refresh).mockRejectedValue(createHttpError(testCase.status))
+    const store = useAuthStore()
+    await store.login({ email: 'test@example.com', password: 'Password1' })
+
+    await expect(store.refresh()).resolves.toBeNull()
+
+    expect(store.isAuthenticated).toBe(testCase.keepsSession)
   })
 })

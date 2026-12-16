@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use App\Domains\Auth\Events\UserRegistered;
@@ -9,6 +11,7 @@ use App\Domains\Auth\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class AuthFlowTest extends TestCase
@@ -97,11 +100,11 @@ class AuthFlowTest extends TestCase
         $second = $refresh->getCookie('refresh_token', false)->getValue();
         $this->assertNotSame($first, $second);
 
-        // Replaying the already-revoked token is rejected, while the newly rotated token stays valid.
-        $this->call('POST', '/api/v1/auth/refresh', cookies: ['refresh_token' => $first], server: ['HTTP_ACCEPT' => 'application/json'])
-            ->assertUnauthorized();
+        // Replaying a rotated token is treated as theft: every session of the user is revoked.
+        $this->postRefresh($first)->assertUnauthorized()->assertCookieExpired('refresh_token');
+        $this->postRefresh($second)->assertUnauthorized();
 
-        $this->assertSame(1, RefreshToken::query()->whereNull('revoked_at')->count());
+        $this->assertSame(0, RefreshToken::query()->whereNull('revoked_at')->count());
     }
 
     public function test_refresh_without_cookie_is_unauthorized(): void
@@ -127,5 +130,42 @@ class AuthFlowTest extends TestCase
     public function test_welcome_listener_is_queued(): void
     {
         $this->assertContains(ShouldQueue::class, class_implements(SendWelcomeEmail::class));
+    }
+
+    public function test_expired_refresh_token_is_rejected_and_cookie_cleared(): void
+    {
+        $raw = $this->loginAndGetRefreshToken(User::factory()->create(['password' => self::PASSWORD]));
+        $this->travel(31)->days();
+
+        $this->postRefresh($raw)
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Refresh token expired')
+            ->assertCookieExpired('refresh_token');
+    }
+
+    public function test_deactivated_user_cannot_refresh(): void
+    {
+        $user = User::factory()->create(['password' => self::PASSWORD]);
+        $raw = $this->loginAndGetRefreshToken($user);
+        $user->update(['is_active' => false]);
+
+        $this->postRefresh($raw)->assertForbidden();
+    }
+
+    private function loginAndGetRefreshToken(User $user): string
+    {
+        return $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->getCookie('refresh_token', false)
+            ->getValue();
+    }
+
+    private function postRefresh(string $rawToken): TestResponse
+    {
+        return $this->call(
+            'POST',
+            '/api/v1/auth/refresh',
+            cookies: ['refresh_token' => $rawToken],
+            server: ['HTTP_ACCEPT' => 'application/json'],
+        );
     }
 }

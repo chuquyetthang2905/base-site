@@ -97,6 +97,7 @@ Chỉnh các biến trong `frontend/.env` nếu cần:
 ### 2. Cài đặt & chạy dev server
 
 ```bash
+nvm use              # Node 24 theo .nvmrc
 npm install
 npm run dev
 ```
@@ -105,8 +106,17 @@ npm run dev
 
 ```bash
 npm run type-check   # Kiểm tra TypeScript (vue-tsc)
-npm run lint         # Oxlint + ESLint
+npm run lint:check   # Oxlint + ESLint, không sửa file
+npm run lint         # Oxlint + ESLint, tự sửa file
 npm run format       # Prettier
 npm run test:unit    # Chạy unit tests (Vitest)
 npm run build        # Build production
 ```
+
+## Lưu ý khi triển khai
+
+- Chạy `php artisan migrate --force` (thêm cột `rotated_at`, chuyển email về chữ thường).
+- Chạy service `scheduler` để dọn refresh token hết hạn hằng ngày.
+- Sau reverse proxy, đặt `TRUSTED_PROXIES` trong `backend/.env`, nếu không mọi client bị tính chung một IP khi rate limit.
+- FE cần chạy trên HTTPS (hoặc `localhost`) để khóa refresh giữa các tab (Web Locks) hoạt động.
+- Quy tắc code: xem `AGENTS.md`.

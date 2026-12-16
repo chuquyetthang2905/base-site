@@ -16,6 +16,9 @@ defineProps<{
       </template>
       <template #content>
         <slot />
+        <p v-if="$slots.footer" class="auth-footer">
+          <slot name="footer" />
+        </p>
       </template>
     </Card>
   </div>
@@ -45,5 +48,22 @@ defineProps<{
 .auth-subtitle {
   margin: 0.25rem 0 0;
   color: var(--p-text-muted-color);
+}
+
+.auth-footer {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--p-text-muted-color);
+}
+
+.auth-footer :slotted(a) {
+  color: var(--p-primary-color);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-footer :slotted(a:hover) {
+  text-decoration: underline;
 }
 </style>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { useToast } from 'primevue/usetoast'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth'
+import { useAppToast } from '@/shared/composables/useAppToast'
 import AdminLayout from '@/shared/layouts/AdminLayout.vue'
+import { ROUTE_NAMES } from '@/shared/router/routeNames'
 import { parseApiError } from '@/shared/utils/apiError'
 
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const authStore = useAuthStore()
 
 const refreshingProfile = ref(false)
@@ -16,22 +17,12 @@ const loggingOut = ref(false)
 
 async function handleRefreshProfile(): Promise<void> {
   refreshingProfile.value = true
+
   try {
     await authStore.fetchMe()
-    toast.add({
-      severity: 'success',
-      summary: 'Đã cập nhật',
-      detail: 'Tải lại thông tin tài khoản từ /api/v1/auth/me thành công.',
-      life: 2500,
-    })
+    toast.success('Đã cập nhật', 'Tải lại thông tin tài khoản từ /api/v1/auth/me thành công.')
   } catch (error) {
-    const parsed = parseApiError(error)
-    toast.add({
-      severity: 'error',
-      summary: 'Không thể tải thông tin',
-      detail: parsed.message,
-      life: 4000,
-    })
+    toast.error('Không thể tải thông tin', parseApiError(error).message)
   } finally {
     refreshingProfile.value = false
   }
@@ -39,26 +30,22 @@ async function handleRefreshProfile(): Promise<void> {
 
 async function handleLogout(): Promise<void> {
   loggingOut.value = true
+
   try {
     await authStore.logout()
-    toast.add({
-      severity: 'info',
-      summary: 'Đã đăng xuất',
-      life: 2500,
-    })
-    await router.replace({ name: 'auth.login' })
+    toast.info('Đã đăng xuất')
+  } catch (error) {
+    // The local session is already cleared; the server one may still exist.
+    toast.warn('Đăng xuất chưa hoàn tất', parseApiError(error).message)
   } finally {
     loggingOut.value = false
+    await router.replace({ name: ROUTE_NAMES.AUTH_LOGIN })
   }
 }
 </script>
 
 <template>
-  <AdminLayout
-    :user-name="authStore.user?.name"
-    :logging-out="loggingOut"
-    @logout="handleLogout"
-  >
+  <AdminLayout :user-name="authStore.user?.name" :logging-out="loggingOut" @logout="handleLogout">
     <Card>
       <template #title>Thông tin tài khoản</template>
       <template #subtitle>Phiên đăng nhập đang hoạt động (JWT + HttpOnly Refresh Cookie)</template>

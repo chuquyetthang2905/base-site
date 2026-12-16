@@ -18,15 +18,31 @@ final readonly class LogoutUserAction
 
     public function execute(LogoutDTO $dto): void
     {
-        // Blacklist the access token; an already-expired token must not block logout.
-        try {
-            JWTAuth::invalidate(JWTAuth::getToken());
-        } catch (Throwable) {
-            // ignored on purpose
+        $this->invalidateCurrentAccessToken();
+        $this->revokeRefreshToken($dto->rawRefreshToken);
+    }
+
+    private function invalidateCurrentAccessToken(): void
+    {
+        $accessToken = JWTAuth::getToken();
+
+        if ($accessToken === null) {
+            return;
         }
 
-        if ($dto->rawRefreshToken !== null && $dto->rawRefreshToken !== '') {
-            $this->refreshTokens->revokeByHash(RefreshToken::hash($dto->rawRefreshToken));
+        try {
+            JWTAuth::setToken($accessToken)->invalidate();
+        } catch (Throwable) {
+            // An already-expired token must not block logout.
         }
+    }
+
+    private function revokeRefreshToken(?string $rawRefreshToken): void
+    {
+        if ($rawRefreshToken === null) {
+            return;
+        }
+
+        $this->refreshTokens->revokeByHash(RefreshToken::hash($rawRefreshToken));
     }
 }

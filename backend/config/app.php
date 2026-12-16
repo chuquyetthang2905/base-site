@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
@@ -132,5 +134,8 @@ return [
     |
     */
     'refresh_token_ttl_days' => (int) env('REFRESH_TOKEN_TTL_DAYS', 30),
+
+    // Comma-separated IPs/CIDRs of the reverse proxies in front of the app.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
 
 ];

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Domains\Auth\Models\User;
@@ -12,18 +14,12 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
     protected $model = User::class;
 
+    /** Hashed once and reused, to keep the test suite fast. */
     protected static ?string $password;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
@@ -38,16 +34,16 @@ class UserFactory extends Factory
 
     public function inactive(): static
     {
-        return $this->state(fn (array $attributes) => ['is_active' => false]);
+        return $this->state(fn (): array => ['is_active' => false]);
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
+    public function googleOnly(): static
+    {
+        return $this->state(fn (): array => ['password' => null, 'google_id' => (string) Str::uuid()]);
+    }
+
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(fn (): array => ['email_verified_at' => null]);
     }
 }

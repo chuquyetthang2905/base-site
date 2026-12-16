@@ -12,11 +12,13 @@ app/Domains/<Module>/
   DTOs/           final readonly classes
   Enums/          backed enums
   Events/         past-tense events
+  Integrations/   adapters to third-party APIs
   Exceptions/     <Module>Exception extends App\Support\Exceptions\DomainException
   Listeners/      implement ShouldQueue when slow/async (mail, AI, reports)
   Models/         Eloquent (Active Record)
   Repositories/   XxxRepositoryInterface + XxxRepository
-app/Support/       DomainException, shared HTTP helpers (RefreshTokenCookie)
+app/Support/       DomainException, ApiExceptionRenderer, ApiResponse, RefreshTokenCookie
+lang/{en,vi}/      every user-facing API message
 app/Http/
   Controllers/Api/V1/<Module>/   skinny controllers
   Requests/<Module>/             authorize + rules + toDto()
@@ -42,7 +44,11 @@ DTO
 final readonly class CreateTaskDTO
 {
     public function __construct(public string $title, public int $userId) {}
-    public static function fromValidated(array $v, int $userId): self { return new self($v['title'], $userId); }
+    /** @param array{title: string} $validated */
+    public static function fromValidated(array $validated, int $userId): self
+    {
+        return new self(title: $validated['title'], userId: $userId);
+    }
 }
 ```
 
@@ -54,6 +60,7 @@ final readonly class CreateTaskAction
     {
         $task = Task::query()->create(['title' => $dto->title, 'user_id' => $dto->userId]);
         TaskCreated::dispatch($task);
+
         return $task;
     }
 }
@@ -63,7 +70,10 @@ Controller (method)
 ```php
 public function store(CreateTaskRequest $request, CreateTaskAction $action): JsonResponse
 {
-    return $this->created(new TaskResource($action->execute($request->toDto())), 'Task created');
+    $dto = $request->toDto();
+    $task = $action->execute($dto);
+
+    return ApiResponse::created(new TaskResource($task), __('api.task.created'));
 }
 ```
 
@@ -76,6 +86,20 @@ Event::listen(TaskCreated::class, SendTaskNotification::class);
 Repository (only for complex query / Redis cache)
 ```php
 $this->app->bind(TaskRepositoryInterface::class, TaskRepository::class);   // or $bindings array
+```
+
+Lookup that must exist (guard clause, never `?? throw`)
+```php
+$task = $this->tasks->findById($dto->taskId);
+
+if ($task === null) {
+    throw TaskException::notFound();
+}
+```
+
+Protected route
+```php
+Route::middleware(['auth:api', 'active'])->group(function (): void { … });
 ```
 
 ## Rules recap

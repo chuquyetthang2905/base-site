@@ -1,35 +1,32 @@
 <script setup lang="ts">
-import { useToast } from 'primevue/usetoast'
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 
+import { useAppToast } from '@/shared/composables/useAppToast'
 import AuthLayout from '@/shared/layouts/AuthLayout.vue'
+import { ROUTE_NAMES } from '@/shared/router/routeNames'
+import type { FieldErrorMap } from '@/shared/types/api'
 import { parseApiError } from '@/shared/utils/apiError'
 
 import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 import LoginForm from '../components/LoginForm.vue'
+import { useGoogleSignInFlow } from '../composables/useGoogleSignInFlow'
+import { usePostLoginRedirect } from '../composables/usePostLoginRedirect'
 import { useAuthStore } from '../stores/authStore'
 import type { LoginPayload } from '../types'
 
 const route = useRoute()
-const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const authStore = useAuthStore()
+const { redirectAfterLogin } = usePostLoginRedirect()
 
 const loading = ref(false)
-const serverErrors = ref<Record<string, string>>({})
+const serverErrors = ref<FieldErrorMap>({})
+const { handleGoogleCredential, handleGoogleError } = useGoogleSignInFlow(loading)
 
 const initialEmail = computed(() =>
   typeof route.query.email === 'string' ? route.query.email : '',
 )
-
-function getPostLoginTarget(): string | { name: 'dashboard.home' } {
-  const redirect = route.query.redirect
-  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
-    return redirect
-  }
-  return { name: 'dashboard.home' }
-}
 
 async function handleLogin(payload: LoginPayload): Promise<void> {
   loading.value = true
@@ -37,60 +34,15 @@ async function handleLogin(payload: LoginPayload): Promise<void> {
 
   try {
     await authStore.login(payload)
-    toast.add({
-      severity: 'success',
-      summary: 'Đăng nhập thành công',
-      detail: `Chào mừng ${authStore.user?.name ?? ''}`.trim(),
-      life: 3000,
-    })
-    await router.replace(getPostLoginTarget())
+    toast.success('Đăng nhập thành công', `Chào mừng ${authStore.user?.name ?? ''}`.trim())
+    await redirectAfterLogin()
   } catch (error) {
-    const parsed = parseApiError(error)
-    serverErrors.value = parsed.fieldErrors
-    toast.add({
-      severity: 'error',
-      summary: 'Đăng nhập thất bại',
-      detail: parsed.message,
-      life: 4000,
-    })
+    const parsedError = parseApiError(error)
+    serverErrors.value = parsedError.fieldErrors
+    toast.error('Đăng nhập thất bại', parsedError.message)
   } finally {
     loading.value = false
   }
-}
-
-async function handleGoogleCredential(credential: string): Promise<void> {
-  loading.value = true
-  serverErrors.value = {}
-
-  try {
-    await authStore.loginWithGoogle(credential)
-    toast.add({
-      severity: 'success',
-      summary: 'Đăng nhập Google thành công',
-      detail: `Chào mừng ${authStore.user?.name ?? ''}`.trim(),
-      life: 3000,
-    })
-    await router.replace(getPostLoginTarget())
-  } catch (error) {
-    const parsed = parseApiError(error)
-    toast.add({
-      severity: 'error',
-      summary: 'Đăng nhập Google thất bại',
-      detail: parsed.message,
-      life: 4000,
-    })
-  } finally {
-    loading.value = false
-  }
-}
-
-function handleGoogleError(message: string): void {
-  toast.add({
-    severity: 'warn',
-    summary: 'Google Sign-In',
-    detail: message,
-    life: 4000,
-  })
 }
 </script>
 
@@ -110,28 +62,9 @@ function handleGoogleError(message: string): void {
       @error="handleGoogleError"
     />
 
-    <p class="auth-footer">
+    <template #footer>
       Chưa có tài khoản?
-      <RouterLink :to="{ name: 'auth.register' }">Đăng ký ngay</RouterLink>
-    </p>
+      <RouterLink :to="{ name: ROUTE_NAMES.AUTH_REGISTER }">Đăng ký ngay</RouterLink>
+    </template>
   </AuthLayout>
 </template>
-
-<style scoped>
-.auth-footer {
-  margin: 1.25rem 0 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--p-text-muted-color);
-}
-
-.auth-footer a {
-  color: var(--p-primary-color);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.auth-footer a:hover {
-  text-decoration: underline;
-}
-</style>

@@ -1,43 +1,56 @@
-# base-site — AI rules (SLIM, auto-loaded every request)
-# Full code templates: docs/conventions.md (read only when implementing a feature)
+# base-site backend: rules (general rules: ../AGENTS.md, templates: ../docs/conventions.md)
 
-# STACK
-# Laravel ^13 (11+/12 compatible), PHP 8.5, Docker (nginx, MySQL 8.4, Redis 7, Mailpit, queue + scheduler workers)
-# TZ Asia/Ho_Chi_Minh. Auth = JWT (php-open-source-saver/jwt-auth), guard auth:api. NOT Sanctum/Passport.
-# MUST use PHP 8.5 features: constructor promotion, readonly classes, enums, match, strict types/type-hints.
-# Do not install new packages without asking.
+## Stack
+Laravel 13, PHP 8.5, Docker (nginx, MySQL 8.4, Redis 7, queue + scheduler workers). TZ Asia/Ho_Chi_Minh.
+Auth = JWT (php-open-source-saver/jwt-auth), guard `auth:api`. NOT Sanctum/Passport.
 
-# ARCHITECTURE: Modular Action-Based (DDD-lite). NO classic MVC, NO "Service" classes for business logic.
-# One-way flow, no layer may be skipped:
-#   FormRequest (authorize + validate) -> Controller -> DTO -> Single Action (logic + events) -> Model / Repository
-#
-# app/Domains/[Module]/{Actions,DTOs,Enums,Events,Exceptions,Listeners,Models,Repositories}   <- business core
-# app/Http/{Controllers/Api/V1/[Module],Requests/[Module],Resources/[Module],Middleware}  + app/Support (DomainException, RefreshTokenCookie)  <- delivery layer
-# app/Providers/DomainServiceProvider.php  <- ALL repository bindings + Event=>Listener maps (add a section per module)
+## Architecture: modular, action-based. No "Service" classes for business logic
+`FormRequest (authorize + validate) -> Controller -> DTO -> Action (logic + events) -> Model / Repository`
 
-# FormRequest: owns authorization + validation. Controllers never call $request->validate().
-#   Exposes toDto(): XxxDTO (maps validated() -> DTO).
-# DTO: `final readonly class`, typed promoted props, static fromValidated(array). NEVER pass raw arrays to Actions.
-# Controller: `final`, SKINNY. Only: FormRequest -> $request->toDto() -> $action->execute($dto) -> Resource via ApiResponseTrait.
-#   No if/else business logic, no DB/Eloquent, no try/catch (DomainException renders itself), Actions injected per method.
-# Action: `final readonly class XxxAction`, ONE public method execute(), exactly one responsibility.
-#   ALL business-rule checks live here. May call other Actions. Throws DomainException subclasses for rule violations.
-#   Dispatches Events. Must not import Request / return JsonResponse / set cookies.
-# Database: Eloquent Model directly in Action for basic CRUD. Repository (Interface + Concrete, same folder, bound in
-#   DomainServiceProvider) REQUIRED for complex queries, joins, eager-load sets, or Redis cache. Actions never build complex queries.
-# Async: Events dispatched from Actions that trigger mail / AI analysis / reports / slow work => their Listener MUST
-#   implement ShouldQueue (Redis queue). Laravel only queues listeners, so ShouldQueue goes on the Listener.
-#   Listeners live in Domains/[Module]/Listeners and are registered in DomainServiceProvider (no auto-discovery there).
+- `app/Domains/<Module>/{Actions,DTOs,Enums,Events,Exceptions,Integrations,Listeners,Mail,Models,Repositories}`
+- `Integrations/`: adapters to third-party APIs only (e.g. `GoogleIdTokenVerifier`).
+- `app/Http/`: controllers, requests, resources, middleware. `app/Support/`: shared helpers.
+- `app/Providers/DomainServiceProvider.php`: ALL repository bindings and Event => Listener maps.
 
-# "Create feature X" => ALWAYS generate the full set, no placeholders, no logic merged into the Controller:
-#   1 FormRequest + 1 DTO + 1 Action + 1 Controller method + Resource (+ Model/Migration/Repository/Event/Listener/Exception
-#   as needed) + route + Feature test.
+## Layers
+- FormRequest: authorization + validation, exposes `toDto()`. Controllers never call `validate()`.
+- DTO: `final readonly`, typed promoted props. Never pass raw arrays to Actions.
+- Controller: `final`, three linear steps: `$dto`, `$action->execute($dto)`, respond. No DB, no `if` on business rules, no try/catch.
+  Exception: returning the authenticated user needs no Action.
+- Action: `final readonly`, one public `execute()`. All business checks live here. Throws `DomainException` subclasses.
+  Must not import Request, return JsonResponse or set cookies.
+- Repository (interface + concrete, bound in DomainServiceProvider): required for joins, eager loads, row locks, bulk updates, cache.
+- Slow work (mail, AI, reports): Event + Listener implementing `ShouldQueue`.
 
-# NAMING: XxxRequest, XxxDTO, VerbNounAction (RegisterUserAction), XxxResource, XxxRepository(+Interface),
-#   Past-tense events (UserRegistered), Listener = imperative (SendWelcomeEmail). Route names dot.notation. DB snake_case.
+## PHP style
+- `declare(strict_types=1)` in every file (Pint enforces it). Typed class constants.
+- `$model->refresh()`, not `fresh()` (which is nullable). Config defaults live in `config/` only.
+- `env()` only inside `config/`.
 
-# API RESPONSE (ApiResponseTrait only; never response()->json in controllers):
-#   success: { success, message, data, meta? }  error: { success, message, data: null, errors? }
-#   helpers: success/created/error/validationError/unauthenticated/forbidden/notFound
-# AUTH: access JWT TTL 15 min; refresh token = HttpOnly cookie (path /api/v1/auth) with token rotation.
-#   Do not alter refresh/logout mechanics unless asked.
+## API responses and messages
+- Only `App\Support\Http\ApiResponse` builds JSON. Never `response()->json()`.
+  Success `{success,message,data,meta?}`, error `{success,message,data:null,errors}`.
+- Framework exceptions are mapped in `ApiExceptionRenderer`; business errors are `DomainException`s.
+- Every message uses `__('api.…')` with keys in BOTH `lang/en` and `lang/vi`. Language follows `Accept-Language`, default `en`.
+
+## Security invariants (do not weaken)
+- Access JWT 15 min. Refresh token: HttpOnly cookie (path `/api/v1/auth`), only its SHA-256 hash is stored, rotated on every use.
+- Replaying a ROTATED token revokes all the user's sessions. Revocation must be committed before throwing.
+  Logout revokes without `rotated_at`, so it never triggers this.
+- Every new protected route uses `auth:api` AND `active` (logout is the only exception).
+- Public endpoints that accept credentials or tokens get a NAMED rate limiter (AppServiceProvider).
+  Never `throttle:x,y`: it shares one counter per IP across routes.
+- Behind a reverse proxy set `TRUSTED_PROXIES`, or all clients share one IP.
+- Emails are lower-cased (User mutator); also lower-case input before lookups and `unique` rules.
+- Login always performs a hash check (no user enumeration by timing) and returns one generic message.
+- A Google identity is linked by verified email but never replaces another one.
+
+## New feature = full set
+FormRequest, DTO, Action, Controller method, Resource (+ model/migration/repository/event/exception as needed), route, Feature test.
+Naming: `XxxRequest`, `XxxDTO`, `VerbNounAction`, `XxxResource`, `XxxRepository(+Interface)`, past-tense events, imperative listeners, dot.notation route names, snake_case DB.
+
+## Quality gate
+    docker compose exec php composer lint     # Pint (check) + Larastan level 6
+    docker compose exec php composer format   # apply Pint
+    docker compose exec php php artisan test
+Tests run on SQLite, which ignores `lockForUpdate`: verify locking changes on MySQL by hand.

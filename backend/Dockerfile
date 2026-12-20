@@ -1,4 +1,4 @@
-FROM php:8.5-fpm-alpine
+FROM php:8.5-fpm-alpine AS base
 
 ARG USER_ID=1000
 ARG GROUP_ID=1000

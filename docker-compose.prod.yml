@@ -70,6 +70,14 @@ services:
       - php
     networks: [default, edge]
 
+  frontend:
+    image: ghcr.io/chuquyetthang2905/base-site-frontend:latest
+    container_name: base-site-frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks: [edge]
+
 volumes:
   redis-data:
   mysql-data:

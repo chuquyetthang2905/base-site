@@ -12,15 +12,17 @@ Chạy lần lượt các lệnh sau tại thư mục gốc của dự án:
 ### 1. Tạo file môi trường `.env`
 
 ```bash
+cp .env.example .env
 cp backend/.env.example backend/.env
 ```
 
-*(Tùy chọn)* Kiểm tra lại các biến cấu hình trong `backend/.env` (`DB_*`, `APP_URL`, `FRONTEND_URL`, `GOOGLE_*` nếu dùng OAuth).
+- `.env` (gốc): biến cho Docker Compose. **Khi chạy local, comment dòng `COMPOSE_FILE=docker-compose.prod.yml`** để dùng `docker-compose.yml`. Các biến khác: `USER_ID`/`GROUP_ID` (kết quả `id -u`/`id -g`), `APP_PORT` (mặc định `8000`), `DB_DATABASE`/`DB_USERNAME`/`DB_PASSWORD`/`DB_ROOT_PASSWORD`/`DB_PORT` (phải khớp `DB_*` trong `backend/.env`).
+- `backend/.env`: kiểm tra `DB_*`, `APP_URL`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID` (nếu dùng đăng nhập Google), `TRUSTED_PROXIES` và `SESSION_SECURE_COOKIE` (production). `APP_KEY` và `JWT_SECRET` được tạo ở bước 4.
 
 ### 2. Build và khởi chạy Docker containers
 
 ```bash
-USER_ID=$(id -u) GROUP_ID=$(id -g) docker compose up -d --build
+docker compose up -d --build
 ```
 
 ### 3. Cài đặt thư viện PHP (Composer)
@@ -53,7 +55,7 @@ docker compose exec php php artisan optimize:clear
 docker compose restart queue
 ```
 
-Sau khi hoàn tất, API mặc định chạy tại: `http://localhost:8080` (hoặc theo `APP_PORT` trong Docker).
+Sau khi hoàn tất, API mặc định chạy tại: `http://localhost:8000` (hoặc theo `APP_PORT` trong `.env` gốc).
 
 ---
 
@@ -90,8 +92,10 @@ cp .env.example .env
 ```
 
 Chỉnh các biến trong `frontend/.env` nếu cần:
-- `VITE_PORT`: port dev server FE (mặc định `5173`).
-- `VITE_API_PROXY_TARGET`: địa chỉ Backend API (mặc định `http://localhost:8888`).
+
+- `VITE_PORT`: port dev server FE (mặc định `8080`).
+- `VITE_API_PROXY_TARGET`: địa chỉ Backend API (mặc định `http://localhost:8000`).
+- `VITE_API_BASE_URL`: prefix API (mặc định `/api/v1`).
 - `VITE_GOOGLE_CLIENT_ID`: Google OAuth Client ID (phải khớp với `GOOGLE_CLIENT_ID` ở `backend/.env` nếu bật đăng nhập Google).
 
 ### 2. Cài đặt & chạy dev server

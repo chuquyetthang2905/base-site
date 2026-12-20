@@ -18,7 +18,7 @@ cp .env.example .env
 cp backend/.env.example backend/.env
 ```
 
-- `.env` (gốc): biến cho Docker Compose. **Khi chạy local, comment dòng `COMPOSE_FILE=docker-compose.prod.yml`** để dùng `docker-compose.yml`. Các biến khác: `USER_ID`/`GROUP_ID` (kết quả `id -u`/`id -g`), `APP_PORT` (mặc định `8000`), `DB_DATABASE`/`DB_USERNAME`/`DB_PASSWORD`/`DB_ROOT_PASSWORD`/`DB_PORT` (phải khớp `DB_*` trong `backend/.env`).
+- `.env` (gốc): biến cho Docker Compose. Mặc định dùng `docker-compose.yml` (dev). Khi deploy lên server, bỏ comment dòng `COMPOSE_FILE=docker-compose.prod.yml` để dùng bản production. Các biến khác: `USER_ID`/`GROUP_ID` (kết quả `id -u`/`id -g`), `APP_PORT` (mặc định `8000`), `DB_DATABASE`/`DB_USERNAME`/`DB_PASSWORD`/`DB_ROOT_PASSWORD`/`DB_PORT` (phải khớp `DB_*` trong `backend/.env`).
 - `backend/.env`: kiểm tra `DB_*`, `APP_URL`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID` (nếu dùng đăng nhập Google), `TRUSTED_PROXIES` và `SESSION_SECURE_COOKIE` (production). `APP_KEY` và `JWT_SECRET` được tạo ở bước 4.
 
 ### 2. Build và khởi chạy Docker containers

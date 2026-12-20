@@ -1,5 +1,7 @@
 # base-site
 
+Tài liệu kiến trúc: [Backend](docs/backend-architecture.md) · [Frontend](docs/frontend-architecture.md)
+
 ## Yêu cầu
 
 - Docker & Docker Compose (Backend)

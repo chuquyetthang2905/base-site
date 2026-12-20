@@ -134,7 +134,7 @@ Middleware `EnsureUserIsActive` chặn mọi route đã đăng nhập (trừ log
 
 `docker-compose.yml` (dev) gồm: `php` (PHP-FPM), `nginx` (cổng `APP_PORT`, mặc định 8000), `queue`, `scheduler`, `mysql`, `redis`. Các service php, queue và scheduler dùng chung một image và mount `./backend`.
 
-- `docker/nginx/default.conf`: root là `backend/public`, đẩy URL về `index.php` rồi chuyển FastCGI sang `php:9000`, chặn file ẩn.
+- `backend/nginx.conf`: root là `backend/public`, đẩy URL về `index.php` rồi chuyển FastCGI sang `php:9000`, chặn file ẩn.
 - `docker-compose.prod.yml`: không publish cổng. Nginx của backend tham gia mạng ngoài `edge`, để nginx reverse proxy trên máy chủ (`deploy/nginx.conf`) chuyển request vào.
 
 ## 8. Kiểm thử và chất lượng

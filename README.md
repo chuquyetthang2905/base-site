@@ -119,6 +119,27 @@ npm run test:unit    # Chạy unit tests (Vitest)
 npm run build        # Build production
 ```
 
+## CI và quy trình làm việc với Git
+
+Workflow `.github/workflows/ci.yml` chạy trên GitHub Actions cho mọi pull request và mọi lần push lên `main`:
+
+| Job | Các bước |
+|---|---|
+| `frontend` | `npm ci`, `lint:check`, `format:check`, `type-check`, `test:unit`, `build-only` |
+| `backend` | `composer install`, Pint, PHPStan, `php artisan test` |
+
+Nhánh `main` được bảo vệ bằng ruleset: không push thẳng, phải qua pull request và cả hai job `frontend`, `backend` phải xanh mới merge được.
+
+```bash
+git switch main && git pull
+git switch -c ten-nhanh-moi      # một nhánh cho một việc
+# code, commit, push nhiều lần
+git push -u origin ten-nhanh-moi
+# mở pull request trên GitHub, chờ CI xanh rồi Merge
+```
+
+Khi CI đỏ: mở tab **Actions**, chọn job lỗi, đọc bước có dấu X đỏ, sửa rồi push thêm vào cùng nhánh (CI tự chạy lại). Nên chạy cùng các lệnh trên máy trước khi push để bắt lỗi sớm.
+
 ## Lưu ý khi triển khai
 
 - Chạy `php artisan migrate --force` (thêm cột `rotated_at`, chuyển email về chữ thường).

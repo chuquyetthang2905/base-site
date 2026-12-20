@@ -44,3 +44,4 @@ Read next:
 - [ ] Tests pass, new logic has new tests
 - [ ] API contract unchanged, or the change is stated
 - [ ] These rules / docs updated when a new pattern appears
+- [ ] CI (`frontend` and `backend` jobs) is green on the pull request; never push straight to `main`

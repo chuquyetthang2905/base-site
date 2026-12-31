@@ -33,14 +33,16 @@ async function handleSubmit(payload: TaskPayload): Promise<void> {
 
   try {
     await taskStore.create(payload)
-    toast.success('Đã lưu')
+    toast.success(translate('task.saved'))
   } catch (error) {
-    toast.error('Không thể lưu', parseApiError(error).message)
+    toast.error(translate('task.saveFailed'), parseApiError(error).message)
   } finally {
     loading.value = false
   }
 }
 ```
+
+New text: add the key to `shared/i18n/messages/vi.ts` and `en.ts`, then `translate('task.saved')`.
 
 New route: add its name to `shared/router/routeNames.ts`, set `meta.requiresAuth` or `meta.guestOnly`,
 register the feature's routes in `app/router/index.ts`.

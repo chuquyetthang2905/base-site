@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Toast và ConfirmDialog được tự động import bởi PrimeVueResolver
+// Toast and ConfirmDialog are auto-imported by PrimeVueResolver
 </script>
 
 <template>

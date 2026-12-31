@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAppToast } from '@/shared/composables/useAppToast'
+import { translate } from '@/shared/i18n'
 import AuthLayout from '@/shared/layouts/AuthLayout.vue'
 import { ROUTE_NAMES } from '@/shared/router/routeNames'
 import type { FieldErrorMap } from '@/shared/types/api'
@@ -28,12 +29,12 @@ async function handleRegister(payload: RegisterPayload): Promise<void> {
 
   try {
     const user = await authStore.register(payload)
-    toast.success('Đăng ký thành công', 'Tài khoản đã được tạo. Vui lòng đăng nhập.')
+    toast.success(translate('auth.register.succeeded'), translate('auth.register.succeededDetail'))
     await router.push({ name: ROUTE_NAMES.AUTH_LOGIN, query: { email: user.email } })
   } catch (error) {
     const parsedError = parseApiError(error)
     serverErrors.value = parsedError.fieldErrors
-    toast.error('Đăng ký thất bại', parsedError.message)
+    toast.error(translate('auth.register.failed'), parsedError.message)
   } finally {
     loading.value = false
   }
@@ -41,7 +42,10 @@ async function handleRegister(payload: RegisterPayload): Promise<void> {
 </script>
 
 <template>
-  <AuthLayout title="Đăng ký" subtitle="Tạo tài khoản mới để sử dụng hệ thống">
+  <AuthLayout
+    :title="translate('auth.register.title')"
+    :subtitle="translate('auth.register.subtitle')"
+  >
     <RegisterForm :loading="loading" :server-errors="serverErrors" @submit="handleRegister" />
 
     <GoogleSignInButton
@@ -52,8 +56,10 @@ async function handleRegister(payload: RegisterPayload): Promise<void> {
     />
 
     <template #footer>
-      Đã có tài khoản?
-      <RouterLink :to="{ name: ROUTE_NAMES.AUTH_LOGIN }">Đăng nhập</RouterLink>
+      {{ translate('auth.register.hasAccount') }}
+      <RouterLink :to="{ name: ROUTE_NAMES.AUTH_LOGIN }">{{
+        translate('auth.register.loginLink')
+      }}</RouterLink>
     </template>
   </AuthLayout>
 </template>

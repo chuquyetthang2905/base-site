@@ -1,4 +1,5 @@
-import type { FieldErrorMap } from '@/shared/types/api'
+import type { LocalErrorMap } from '@/shared/composables/useFormErrors'
+import type { TranslatableMessage } from '@/shared/i18n'
 
 import type { LoginPayload, RegisterPayload } from '../types'
 
@@ -13,14 +14,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const LETTER_PATTERN = /\p{L}/u
 const DIGIT_PATTERN = /\p{N}/u
 
-export function validateLoginPayload(payload: LoginPayload): FieldErrorMap {
+export function validateLoginPayload(payload: LoginPayload): LocalErrorMap {
   return collectErrors({
     email: validateEmail(payload.email),
-    password: payload.password === '' ? 'Vui lòng nhập mật khẩu.' : null,
+    password: payload.password === '' ? { key: 'auth.validation.passwordRequired' } : null,
   })
 }
 
-export function validateRegisterPayload(payload: RegisterPayload): FieldErrorMap {
+export function validateRegisterPayload(payload: RegisterPayload): LocalErrorMap {
   return collectErrors({
     name: validateName(payload.name),
     email: validateEmail(payload.email),
@@ -29,8 +30,8 @@ export function validateRegisterPayload(payload: RegisterPayload): FieldErrorMap
   })
 }
 
-function collectErrors(results: Record<string, string | null>): FieldErrorMap {
-  const errors: FieldErrorMap = {}
+function collectErrors(results: Record<string, TranslatableMessage | null>): LocalErrorMap {
+  const errors: LocalErrorMap = {}
 
   for (const [field, message] of Object.entries(results)) {
     if (message !== null) {
@@ -41,33 +42,33 @@ function collectErrors(results: Record<string, string | null>): FieldErrorMap {
   return errors
 }
 
-function validateName(rawName: string): string | null {
+function validateName(rawName: string): TranslatableMessage | null {
   const name = rawName.trim()
 
   if (name === '') {
-    return 'Vui lòng nhập họ tên.'
+    return { key: 'auth.validation.nameRequired' }
   }
 
   if (name.length < MIN_NAME_LENGTH) {
-    return `Họ tên phải có ít nhất ${MIN_NAME_LENGTH} ký tự.`
+    return { key: 'auth.validation.nameTooShort', params: { min: MIN_NAME_LENGTH } }
   }
 
   if (name.length > MAX_NAME_LENGTH) {
-    return `Họ tên không được vượt quá ${MAX_NAME_LENGTH} ký tự.`
+    return { key: 'auth.validation.nameTooLong', params: { max: MAX_NAME_LENGTH } }
   }
 
   return null
 }
 
-function validateEmail(rawEmail: string): string | null {
+function validateEmail(rawEmail: string): TranslatableMessage | null {
   const email = rawEmail.trim()
 
   if (email === '') {
-    return 'Vui lòng nhập email.'
+    return { key: 'auth.validation.emailRequired' }
   }
 
   if (!EMAIL_PATTERN.test(email) || email.length > MAX_EMAIL_LENGTH) {
-    return 'Email không đúng định dạng.'
+    return { key: 'auth.validation.emailInvalid' }
   }
 
   return null
@@ -80,25 +81,25 @@ function isStrongPassword(password: string): boolean {
   return isLongEnough && hasLettersAndDigits
 }
 
-function validateNewPassword(password: string): string | null {
+function validateNewPassword(password: string): TranslatableMessage | null {
   if (password === '') {
-    return 'Vui lòng nhập mật khẩu.'
+    return { key: 'auth.validation.passwordRequired' }
   }
 
   if (!isStrongPassword(password)) {
-    return `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự, bao gồm cả chữ và số.`
+    return { key: 'auth.validation.passwordWeak', params: { min: MIN_PASSWORD_LENGTH } }
   }
 
   return null
 }
 
-function validateConfirmation(payload: RegisterPayload): string | null {
+function validateConfirmation(payload: RegisterPayload): TranslatableMessage | null {
   if (payload.password_confirmation === '') {
-    return 'Vui lòng xác nhận mật khẩu.'
+    return { key: 'auth.validation.confirmationRequired' }
   }
 
   if (payload.password_confirmation !== payload.password) {
-    return 'Mật khẩu xác nhận không khớp.'
+    return { key: 'auth.validation.confirmationMismatch' }
   }
 
   return null

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LanguageSwitcher from '@/shared/components/LanguageSwitcher.vue'
+
 defineProps<{
   title: string
   subtitle?: string
@@ -7,6 +9,7 @@ defineProps<{
 
 <template>
   <div class="auth-layout">
+    <LanguageSwitcher class="auth-language" />
     <Card class="auth-card">
       <template #title>
         <h1 class="auth-title">{{ title }}</h1>
@@ -26,12 +29,19 @@ defineProps<{
 
 <style scoped>
 .auth-layout {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
   background-color: var(--p-surface-ground);
+}
+
+.auth-language {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
 }
 
 .auth-card {

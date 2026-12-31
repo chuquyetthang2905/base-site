@@ -3,6 +3,7 @@ import { reactive, watch } from 'vue'
 
 import FormField from '@/shared/components/FormField.vue'
 import { useFormErrors } from '@/shared/composables/useFormErrors'
+import { translate } from '@/shared/i18n'
 import type { FieldErrorMap } from '@/shared/types/api'
 
 import type { LoginPayload } from '../types'
@@ -52,7 +53,7 @@ function handleSubmit(): void {
 
 <template>
   <form class="auth-form" novalidate @submit.prevent="handleSubmit">
-    <FormField input-id="login-email" label="Email" :error="errors.email">
+    <FormField input-id="login-email" :label="translate('auth.fields.email')" :error="errors.email">
       <InputText
         id="login-email"
         v-model="form.email"
@@ -66,14 +67,18 @@ function handleSubmit(): void {
       />
     </FormField>
 
-    <FormField input-id="login-password" label="Mật khẩu" :error="errors.password">
+    <FormField
+      input-id="login-password"
+      :label="translate('auth.fields.password')"
+      :error="errors.password"
+    >
       <Password
         v-model="form.password"
         input-id="login-password"
         :feedback="false"
         toggle-mask
         autocomplete="current-password"
-        placeholder="Nhập mật khẩu"
+        :placeholder="translate('auth.placeholders.password')"
         fluid
         :invalid="Boolean(errors.password)"
         :disabled="loading"
@@ -81,7 +86,13 @@ function handleSubmit(): void {
       />
     </FormField>
 
-    <Button type="submit" label="Đăng nhập" icon="pi pi-sign-in" fluid :loading="loading" />
+    <Button
+      type="submit"
+      :label="translate('auth.login.submit')"
+      icon="pi pi-sign-in"
+      fluid
+      :loading="loading"
+    />
   </form>
 </template>
 

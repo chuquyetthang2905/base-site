@@ -3,10 +3,16 @@ import { reactive } from 'vue'
 
 import FormField from '@/shared/components/FormField.vue'
 import { useFormErrors } from '@/shared/composables/useFormErrors'
+import { translate } from '@/shared/i18n'
 import type { FieldErrorMap } from '@/shared/types/api'
 
 import type { RegisterPayload } from '../types'
-import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH, validateRegisterPayload } from '../utils/authValidation'
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  validateRegisterPayload,
+} from '../utils/authValidation'
 
 const props = withDefaults(
   defineProps<{
@@ -47,13 +53,13 @@ function handleSubmit(): void {
 
 <template>
   <form class="auth-form" novalidate @submit.prevent="handleSubmit">
-    <FormField input-id="register-name" label="Họ tên" :error="errors.name">
+    <FormField input-id="register-name" :label="translate('auth.fields.name')" :error="errors.name">
       <InputText
         id="register-name"
         v-model="form.name"
         autocomplete="name"
         :maxlength="MAX_NAME_LENGTH"
-        placeholder="Nguyễn Văn A"
+        :placeholder="translate('auth.placeholders.name')"
         fluid
         :invalid="Boolean(errors.name)"
         :disabled="loading"
@@ -61,7 +67,11 @@ function handleSubmit(): void {
       />
     </FormField>
 
-    <FormField input-id="register-email" label="Email" :error="errors.email">
+    <FormField
+      input-id="register-email"
+      :label="translate('auth.fields.email')"
+      :error="errors.email"
+    >
       <InputText
         id="register-email"
         v-model="form.email"
@@ -76,13 +86,17 @@ function handleSubmit(): void {
       />
     </FormField>
 
-    <FormField input-id="register-password" label="Mật khẩu" :error="errors.password">
+    <FormField
+      input-id="register-password"
+      :label="translate('auth.fields.password')"
+      :error="errors.password"
+    >
       <Password
         v-model="form.password"
         input-id="register-password"
         toggle-mask
         autocomplete="new-password"
-        placeholder="Tối thiểu 8 ký tự gồm chữ và số"
+        :placeholder="translate('auth.placeholders.newPassword', { min: MIN_PASSWORD_LENGTH })"
         fluid
         :invalid="Boolean(errors.password)"
         :disabled="loading"
@@ -92,7 +106,7 @@ function handleSubmit(): void {
 
     <FormField
       input-id="register-password-confirm"
-      label="Xác nhận mật khẩu"
+      :label="translate('auth.fields.passwordConfirmation')"
       :error="errors.password_confirmation"
     >
       <Password
@@ -101,7 +115,7 @@ function handleSubmit(): void {
         :feedback="false"
         toggle-mask
         autocomplete="new-password"
-        placeholder="Nhập lại mật khẩu"
+        :placeholder="translate('auth.placeholders.passwordConfirmation')"
         fluid
         :invalid="Boolean(errors.password_confirmation)"
         :disabled="loading"
@@ -109,7 +123,13 @@ function handleSubmit(): void {
       />
     </FormField>
 
-    <Button type="submit" label="Đăng ký" icon="pi pi-user-plus" fluid :loading="loading" />
+    <Button
+      type="submit"
+      :label="translate('auth.register.submit')"
+      icon="pi pi-user-plus"
+      fluid
+      :loading="loading"
+    />
   </form>
 </template>
 

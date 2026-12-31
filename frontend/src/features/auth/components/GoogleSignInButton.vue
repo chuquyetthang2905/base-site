@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+
+import { currentLocale, translate } from '@/shared/i18n'
 
 import { useGoogleAuth, type GoogleButtonText } from '../composables/useGoogleAuth'
 
@@ -22,8 +24,10 @@ const emit = defineEmits<{
 const containerRef = ref<HTMLElement | null>(null)
 const { isConfigured, renderGoogleButton } = useGoogleAuth()
 
-onMounted(async () => {
-  if (!isConfigured || !containerRef.value) return
+async function showButton(): Promise<void> {
+  if (!isConfigured || containerRef.value === null) {
+    return
+  }
 
   try {
     await renderGoogleButton(
@@ -32,10 +36,14 @@ onMounted(async () => {
       props.text,
     )
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Không thể khởi tạo đăng nhập Google.'
+    const message = error instanceof Error ? error.message : translate('auth.google.initFailed')
     emit('error', message)
   }
-})
+}
+
+onMounted(showButton)
+// Google draws the button text itself, so a new language needs a new button.
+watch(currentLocale, showButton)
 </script>
 
 <template>
@@ -46,7 +54,7 @@ onMounted(async () => {
     :inert="disabled"
   >
     <Divider align="center">
-      <span class="divider-text">hoặc</span>
+      <span class="divider-text">{{ translate('common.or') }}</span>
     </Divider>
     <div ref="containerRef" class="google-button-slot" />
   </div>

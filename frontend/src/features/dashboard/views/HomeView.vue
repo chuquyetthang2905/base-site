@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth'
 import { useAppToast } from '@/shared/composables/useAppToast'
+import { translate } from '@/shared/i18n'
 import AdminLayout from '@/shared/layouts/AdminLayout.vue'
 import { ROUTE_NAMES } from '@/shared/router/routeNames'
 import { parseApiError } from '@/shared/utils/apiError'
@@ -20,9 +21,12 @@ async function handleRefreshProfile(): Promise<void> {
 
   try {
     await authStore.fetchMe()
-    toast.success('Đã cập nhật', 'Tải lại thông tin tài khoản từ /api/v1/auth/me thành công.')
+    toast.success(
+      translate('dashboard.profileRefreshed'),
+      translate('dashboard.profileRefreshedDetail'),
+    )
   } catch (error) {
-    toast.error('Không thể tải thông tin', parseApiError(error).message)
+    toast.error(translate('dashboard.profileFailed'), parseApiError(error).message)
   } finally {
     refreshingProfile.value = false
   }
@@ -33,10 +37,10 @@ async function handleLogout(): Promise<void> {
 
   try {
     await authStore.logout()
-    toast.info('Đã đăng xuất')
+    toast.info(translate('auth.logout.succeeded'))
   } catch (error) {
     // The local session is already cleared; the server one may still exist.
-    toast.warn('Đăng xuất chưa hoàn tất', parseApiError(error).message)
+    toast.warn(translate('auth.logout.incomplete'), parseApiError(error).message)
   } finally {
     loggingOut.value = false
     await router.replace({ name: ROUTE_NAMES.AUTH_LOGIN })
@@ -47,20 +51,22 @@ async function handleLogout(): Promise<void> {
 <template>
   <AdminLayout :user-name="authStore.user?.name" :logging-out="loggingOut" @logout="handleLogout">
     <Card>
-      <template #title>Thông tin tài khoản</template>
-      <template #subtitle>Phiên đăng nhập đang hoạt động (JWT + HttpOnly Refresh Cookie)</template>
+      <template #title>{{ translate('dashboard.title') }}</template>
+      <template #subtitle>{{ translate('dashboard.subtitle') }}</template>
       <template #content>
         <dl v-if="authStore.user" class="profile-grid">
-          <dt>Họ tên</dt>
+          <dt>{{ translate('auth.fields.name') }}</dt>
           <dd>{{ authStore.user.name }}</dd>
 
-          <dt>Email</dt>
+          <dt>{{ translate('auth.fields.email') }}</dt>
           <dd>{{ authStore.user.email }}</dd>
 
-          <dt>Trạng thái</dt>
+          <dt>{{ translate('dashboard.status') }}</dt>
           <dd>
             <Tag
-              :value="authStore.user.is_active ? 'Đang hoạt động' : 'Bị khóa'"
+              :value="
+                translate(authStore.user.is_active ? 'dashboard.active' : 'dashboard.deactivated')
+              "
               :severity="authStore.user.is_active ? 'success' : 'danger'"
             />
           </dd>
@@ -68,7 +74,7 @@ async function handleLogout(): Promise<void> {
 
         <div class="profile-actions">
           <Button
-            label="Kiểm tra GET /auth/me"
+            :label="translate('dashboard.checkProfile')"
             icon="pi pi-refresh"
             severity="secondary"
             outlined

@@ -1,0 +1,80 @@
+import type { MessageSchema } from '../types'
+
+export const en: MessageSchema = {
+  common: {
+    language: 'Language',
+    logout: 'Log out',
+    or: 'or',
+  },
+  errors: {
+    unexpected: 'Something went wrong, please try again.',
+    network: 'Cannot reach the server. Please check your connection.',
+  },
+  auth: {
+    fields: {
+      name: 'Full name',
+      email: 'Email',
+      password: 'Password',
+      passwordConfirmation: 'Confirm password',
+    },
+    placeholders: {
+      name: 'Jane Doe',
+      password: 'Enter your password',
+      newPassword: 'At least {min} characters with letters and numbers',
+      passwordConfirmation: 'Re-enter your password',
+    },
+    validation: {
+      nameRequired: 'Name is required.',
+      nameTooShort: 'Name must be at least {min} characters.',
+      nameTooLong: 'Name cannot exceed {max} characters.',
+      emailRequired: 'Email is required.',
+      emailInvalid: 'Please provide a valid email address.',
+      passwordRequired: 'Password is required.',
+      passwordWeak: 'Password must be at least {min} characters with both letters and numbers.',
+      confirmationRequired: 'Please confirm your password.',
+      confirmationMismatch: 'Password confirmation does not match.',
+    },
+    login: {
+      title: 'Log in',
+      subtitle: 'Welcome back to Base Site',
+      submit: 'Log in',
+      succeeded: 'Logged in',
+      failed: 'Login failed',
+      welcome: 'Welcome {name}',
+      noAccount: 'No account yet?',
+      registerLink: 'Sign up now',
+    },
+    register: {
+      title: 'Sign up',
+      subtitle: 'Create an account to use the system',
+      submit: 'Sign up',
+      succeeded: 'Account created',
+      succeededDetail: 'Your account is ready. Please log in.',
+      failed: 'Sign up failed',
+      hasAccount: 'Already have an account?',
+      loginLink: 'Log in',
+    },
+    google: {
+      title: 'Google Sign-In',
+      succeeded: 'Logged in with Google',
+      failed: 'Google login failed',
+      scriptFailed: 'Could not load Google Identity Services.',
+      initFailed: 'Could not start Google Sign-In.',
+    },
+    logout: {
+      succeeded: 'Logged out',
+      incomplete: 'Logout was not completed',
+    },
+  },
+  dashboard: {
+    title: 'Account information',
+    subtitle: 'Active session (JWT + HttpOnly Refresh Cookie)',
+    status: 'Status',
+    active: 'Active',
+    deactivated: 'Deactivated',
+    checkProfile: 'Check GET /auth/me',
+    profileRefreshed: 'Updated',
+    profileRefreshedDetail: 'Account information reloaded from /api/v1/auth/me.',
+    profileFailed: 'Could not load the information',
+  },
+}

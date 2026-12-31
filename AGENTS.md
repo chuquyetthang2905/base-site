@@ -18,7 +18,7 @@ Read next:
 7. Explicit types everywhere. Compare explicitly (`=== null`).
 8. Comments are in English and explain WHY, never what.
 9. Extract shared code at 2+ uses, not before. No new packages without asking.
-10. User-facing text: Vietnamese in the frontend; backend messages come from `lang/en` + `lang/vi`.
+10. User-facing text is never hardcoded: it exists in Vietnamese AND English (frontend `shared/i18n/messages`, backend `lang/`).
 
 ## Limits (split, or explain why not)
 

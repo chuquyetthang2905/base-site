@@ -1,3 +1,5 @@
+import { currentLocale, translate } from '@/shared/i18n'
+
 interface GoogleCredentialResponse {
   credential?: string
 }
@@ -9,6 +11,7 @@ interface GoogleButtonConfiguration {
   text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin'
   shape?: 'rectangular' | 'pill' | 'circle' | 'square'
   width?: number
+  locale?: string
 }
 
 interface GoogleAccountsId {
@@ -48,7 +51,7 @@ function loadGoogleScript(): Promise<void> {
       script.onload = () => resolve()
       script.onerror = () => {
         scriptPromise = null
-        reject(new Error('Không thể tải Google Identity Services.'))
+        reject(new Error(translate('auth.google.scriptFailed')))
       }
       document.head.appendChild(script)
     })
@@ -98,6 +101,7 @@ function drawButton(
     text,
     shape: 'rectangular',
     width: Math.min(availableWidth, MAX_BUTTON_WIDTH_PX),
+    locale: currentLocale.value,
   })
 }
 

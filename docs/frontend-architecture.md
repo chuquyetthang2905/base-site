@@ -10,6 +10,7 @@ Tài liệu mô tả công nghệ, cấu trúc và luồng hoạt động của 
 | Build | Vite 8 | Dev server (có proxy `/api`), build production ra `dist/` |
 | UI | PrimeVue 4 + theme Aura (preset tông zinc/Noir) | Component; `unplugin-vue-components` tự import |
 | State | Pinia 4 | Store `auth` |
+| Đa ngôn ngữ | vue-i18n 11 | Tiếng Việt (mặc định) và tiếng Anh |
 | Router | Vue Router 5 | Định tuyến, route guard |
 | HTTP | Axios | Một `httpClient` dùng chung, interceptor tự refresh token |
 | Test | Vitest, Vue Test Utils, jsdom | Unit test |
@@ -30,6 +31,7 @@ frontend/src/
 │   ├── auth/             # components, composables, services, stores, views, routes, types
 │   └── dashboard/        # trang chủ sau đăng nhập
 ├── shared/               # Dùng chung giữa các feature
+│   ├── i18n/             # translate(), setLocale(), messages/{vi,en}.ts
 │   ├── components/ composables/ layouts/ router/ services/ types/ utils/
 └── assets/styles/main.css
 ```
@@ -58,7 +60,12 @@ View (trang) ─► Component (form, nút) ─► Composable (luồng UI) ─►
 `parseApiError()` đổi mọi lỗi (mạng, 4xx, 5xx) sang `{ status, message, fieldErrors }`. `fieldErrors` lấy thông báo đầu tiên của mỗi field. `useFormErrors` trộn lỗi validate phía client và lỗi từ server để hiện dưới từng ô nhập (`FormField.vue`).
 
 ### 3.4. Văn bản và ngôn ngữ
-Text hiển thị cho người dùng viết bằng tiếng Việt. Mỗi request gửi `Accept-Language: vi` nên message từ backend cũng là tiếng Việt.
+Giao diện có tiếng Việt (mặc định) và tiếng Anh. Người dùng đổi bằng `LanguageSwitcher` trên `AuthLayout` và `AdminLayout`; lựa chọn lưu ở `localStorage` (key `locale`).
+
+- `translate(key, params)` là cách duy nhất để lấy text. Key sai hoặc thiếu bản dịch tiếng Anh sẽ lỗi khi type-check.
+- `setLocale()` đổi text, `<html lang>` và lưu lựa chọn. Text có sẵn của PrimeVue và nút Google cũng đổi theo.
+- Validator trả về key thay vì câu chữ, nên lỗi đang hiển thị được dịch lại ngay. Lỗi do backend trả về giữ ngôn ngữ lúc gửi request.
+- Mỗi request gửi `Accept-Language` theo ngôn ngữ đang chọn.
 
 ## 4. Luồng hoạt động
 

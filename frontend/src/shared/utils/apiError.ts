@@ -1,5 +1,6 @@
 import axios from 'axios'
 
+import { translate } from '@/shared/i18n'
 import type {
   ApiResponse,
   FieldErrorMap,
@@ -7,23 +8,20 @@ import type {
   ValidationErrors,
 } from '@/shared/types/api'
 
-const DEFAULT_ERROR_MESSAGE = 'Có lỗi xảy ra, vui lòng thử lại.'
-const NETWORK_ERROR_MESSAGE = 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng.'
-
 export function parseApiError(error: unknown): ParsedApiError {
   if (!axios.isAxiosError<ApiResponse>(error)) {
-    return { status: null, message: DEFAULT_ERROR_MESSAGE, fieldErrors: {} }
+    return { status: null, message: translate('errors.unexpected'), fieldErrors: {} }
   }
 
   if (error.response === undefined) {
-    return { status: null, message: NETWORK_ERROR_MESSAGE, fieldErrors: {} }
+    return { status: null, message: translate('errors.network'), fieldErrors: {} }
   }
 
   const { status, data: body } = error.response
 
   return {
     status,
-    message: body?.message || DEFAULT_ERROR_MESSAGE,
+    message: body?.message || translate('errors.unexpected'),
     fieldErrors: toFieldErrors(body?.errors),
   }
 }

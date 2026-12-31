@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import LanguageSwitcher from '@/shared/components/LanguageSwitcher.vue'
+import { translate } from '@/shared/i18n'
+
 defineProps<{
   userName?: string
   loggingOut?: boolean
@@ -18,9 +21,10 @@ const emit = defineEmits<{
       </div>
 
       <div class="admin-actions">
+        <LanguageSwitcher />
         <span v-if="userName" class="admin-user">{{ userName }}</span>
         <Button
-          label="Đăng xuất"
+          :label="translate('common.logout')"
           icon="pi pi-sign-out"
           severity="secondary"
           text

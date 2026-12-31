@@ -1,9 +1,13 @@
-import type { App } from 'vue'
+import { watch, type App } from 'vue'
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
+
+import { currentLocale } from '@/shared/i18n'
+
+import { PRIMEVUE_LOCALES } from './primevueLocale'
 
 // Noir preset (tông tối giản giống primevue.org); đổi màu chủ đạo tập trung tại đây.
 const AppPreset = definePreset(Aura, {
@@ -56,12 +60,17 @@ const AppPreset = definePreset(Aura, {
 
 export function setupPrimeVue(app: App): void {
   app.use(PrimeVue, {
+    locale: PRIMEVUE_LOCALES[currentLocale.value],
     theme: {
       preset: AppPreset,
       options: {
         darkModeSelector: '.app-dark',
       },
     },
+  })
+
+  watch(currentLocale, (locale) => {
+    app.config.globalProperties.$primevue.config.locale = PRIMEVUE_LOCALES[locale]
   })
 
   app.use(ToastService)

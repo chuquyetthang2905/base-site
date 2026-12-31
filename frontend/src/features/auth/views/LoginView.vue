@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { useAppToast } from '@/shared/composables/useAppToast'
+import { translate } from '@/shared/i18n'
 import AuthLayout from '@/shared/layouts/AuthLayout.vue'
 import { ROUTE_NAMES } from '@/shared/router/routeNames'
 import type { FieldErrorMap } from '@/shared/types/api'
@@ -34,12 +35,16 @@ async function handleLogin(payload: LoginPayload): Promise<void> {
 
   try {
     await authStore.login(payload)
-    toast.success('Đăng nhập thành công', `Chào mừng ${authStore.user?.name ?? ''}`.trim())
+    const userName = authStore.user?.name ?? ''
+    toast.success(
+      translate('auth.login.succeeded'),
+      translate('auth.login.welcome', { name: userName }),
+    )
     await redirectAfterLogin()
   } catch (error) {
     const parsedError = parseApiError(error)
     serverErrors.value = parsedError.fieldErrors
-    toast.error('Đăng nhập thất bại', parsedError.message)
+    toast.error(translate('auth.login.failed'), parsedError.message)
   } finally {
     loading.value = false
   }
@@ -47,7 +52,7 @@ async function handleLogin(payload: LoginPayload): Promise<void> {
 </script>
 
 <template>
-  <AuthLayout title="Đăng nhập" subtitle="Chào mừng bạn quay lại Base Site">
+  <AuthLayout :title="translate('auth.login.title')" :subtitle="translate('auth.login.subtitle')">
     <LoginForm
       :initial-email="initialEmail"
       :loading="loading"
@@ -63,8 +68,10 @@ async function handleLogin(payload: LoginPayload): Promise<void> {
     />
 
     <template #footer>
-      Chưa có tài khoản?
-      <RouterLink :to="{ name: ROUTE_NAMES.AUTH_REGISTER }">Đăng ký ngay</RouterLink>
+      {{ translate('auth.login.noAccount') }}
+      <RouterLink :to="{ name: ROUTE_NAMES.AUTH_REGISTER }">{{
+        translate('auth.login.registerLink')
+      }}</RouterLink>
     </template>
   </AuthLayout>
 </template>

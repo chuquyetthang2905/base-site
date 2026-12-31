@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 
+import { currentLocale } from '@/shared/i18n'
 import type { ApiResponse } from '@/shared/types/api'
 
 declare module 'axios' {
@@ -16,8 +17,6 @@ interface HttpAuthHooks {
   onUnauthorized: () => void
 }
 
-const RESPONSE_LANGUAGE = 'vi'
-
 let authHooks: HttpAuthHooks | null = null
 
 export function configureHttpAuth(hooks: HttpAuthHooks): void {
@@ -29,7 +28,6 @@ export const httpClient = axios.create({
   withCredentials: true,
   headers: {
     Accept: 'application/json',
-    'Accept-Language': RESPONSE_LANGUAGE,
     'Content-Type': 'application/json',
   },
 })
@@ -74,6 +72,7 @@ async function retryWithFreshToken(error: AxiosError): Promise<AxiosResponse> {
 }
 
 httpClient.interceptors.request.use((config) => {
+  config.headers['Accept-Language'] = currentLocale.value
   const token = authHooks?.getAccessToken()
 
   if (token) {

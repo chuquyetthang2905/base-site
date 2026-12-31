@@ -1,6 +1,8 @@
 import { AxiosError, type AxiosAdapter } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { setLocale } from '@/shared/i18n'
+
 import { configureHttpAuth, httpClient } from '../httpClient'
 
 interface HttpAuthHooksMock {
@@ -43,6 +45,16 @@ describe('httpClient', () => {
 
     await expect(httpClient.get('/x')).resolves.toMatchObject({ status: 200 })
     expect(hooks.refreshSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for responses in the current language', async () => {
+    setupHooks('fresh', null)
+    setLocale('en')
+
+    const response = await httpClient.get('/x')
+    setLocale('vi')
+
+    expect(response.config.headers['Accept-Language']).toBe('en')
   })
 
   it('reports an ended session', async () => {
